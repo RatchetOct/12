@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Montana</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij4KICA8cmVjdCB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgZmlsbD0iIzEwMkI0RSIvPgogIDxwYXRoIGQ9Ik0yOCAxMDAgVjI4IEg0OCBMNjQgNzIgTDgwIDI4IEgxMDAgVjEwMCBIODQgVjU0IEw2OCAxMDAgSDYwIEw0NCA1NCBWMTAwIFoiCiAgICAgICAgZmlsbD0id2hpdGUiLz4KPC9zdmc+" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='main.css') }}">
+</head>
+<body>
+
+<!-- ───── NAVBAR ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── -->
+<header class="top-bar">
+  <div class="top-bar-inner">
+
+    <!-- ───── NAME ──────────────── -->
+    <a class="logo" href="/">MONTANA</a>
+
+    <!-- ───── SEARCH ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── -->
+    <div class="search-wrap">
+      <input id="searchInput" type="text" placeholder="Søk etter produkter" autocomplete="off" />
+      <button id="searchBtn" aria-label="Søk">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </button>
+    </div>
+
+    <!-- ───── ICONS ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── -->
+    <div class="top-icons">
+      <!-- ───── USER ──────────────── -->
+      <button class="icon-btn" id="userBtn" title="Konto" style="background:none;border:none;cursor:pointer;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </button>
+      <!-- ───── CART ──────────────── -->
+      <button class="icon-btn" id="cartBtn" title="Handlekurv" style="background:none;border:none;cursor:pointer;position:relative;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span class="cart-badge hidden" id="cartBadge">0</span>
+      </button>
+    </div>
+
+  </div>
+</header>
+
+
+
+
+
+
+
+<!-- ───── FRONTEND ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── -->
+<main class="page">
+  <div id="noResults" class="no-results hidden">Ingen produkter funnet.</div>
+  <div class="grid" id="productGrid">
+    {% for p in products %}
+    <div class="card"
+         data-id="{{ p.id }}"
+         data-name="{{ p.name }}"
+         data-price="{{ p.price }}"
+         data-stock="{{ p.stock }}"
+         data-image="{{ p.image }}">
+      <div class="card-img">
+        <img src="{{ url_for('static', filename='images/' ~ p.image) }}" alt="{{ p.name }}" loading="lazy">
+      </div>
+      <button class="fav-btn" onclick="toggleFavorite(this)" data-id="{{ p.id }}">
+        ♡
+      </button>
+      <div class="card-body">
+        <h3>{{ p.name }}</h3>
+        <p class="card-desc">{{ p.description }}</p>
+        <div class="card-row">
+          <span class="price">{{ p.price | int }} kr</span>
+          <span class="stock-tag {% if p.stock == 0 %}out{% elif p.stock <= 4 %}low{% endif %}">
+            {% if p.stock == 0 %}Utsolgt{% elif p.stock <= 4 %}Få igjen{% else %}På lager{% endif %}
+          </span>
+        </div>
+        <button class="add-btn" onclick="addToCart(this)" {% if p.stock == 0 %}disabled{% endif %}>
+          {% if p.stock == 0 %}Utsolgt{% else %}Legg i kurv{% endif %}
+        </button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</main>
+
+
+
+
+
+
+<!-- ── SHARED OVERLAY ───────────────────────────────── -->
+<div class="drawer-overlay" id="drawerOverlay"></div>
+
+<!-- ── USER DRAWER ──────────────────────────────────── -->
+<!-- HELP FROM AI-->
+<aside class="side-drawer" id="userDrawer">
+  <div class="drawer-header">
+    <h2 id="userDrawerTitle">Konto</h2>
+    <button onclick="closeUser()">✕</button>
+  </div>
+
+  <!-- NOT LOGGED IN: tabs -->
+  <div id="authPanel">
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab('login')">Logg inn</button>
+      <button class="auth-tab" onclick="switchTab('register')">Registrer</button>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <div id="loginForm" class="auth-form">
+      <label>E-post</label>
+      <input type="email" id="loginEmail" placeholder="din@epost.no" />
+      <label>Passord</label>
+      <input type="password" id="loginPass" placeholder="Passord" />
+      <p class="auth-error hidden" id="loginError"></p>
+      <button class="auth-submit" onclick="doLogin()">Logg inn</button>
+    </div>
+
+    <!-- REGISTER FORM -->
+    <div id="registerForm" class="auth-form hidden">
+      <label>Navn</label>
+      <input type="text" id="regName" placeholder="Fullt navn" />
+      <label>E-post</label>
+      <input type="email" id="regEmail" placeholder="din@epost.no" />
+      <label>Passord</label>
+      <input type="password" id="regPass" placeholder="Minst 6 tegn" />
+      <p class="auth-error hidden" id="registerError"></p>
+      <button class="auth-submit" onclick="doRegister()">Opprett konto</button>
+    </div>
+  </div>
+
+  <!-- LOGGED IN -->
+  <div id="profilePanel" class="hidden">
+    <div style="padding: 20px;">
+      <p id="profileName" style="font-size:16px; font-weight:600; color:#102B4E; margin-bottom:16px;"></p>
+      <button class="logout-btn" onclick="doLogout()">Logg ut</button>
+    </div>
+  </div>
+</aside>
+
+<!-- ── CART DRAWER ───────────────────────────────────── -->
+<aside class="side-drawer" id="cartDrawer">
+  <div class="drawer-header">
+    <h2>Handlekurv</h2>
+    <button onclick="closeCart()">✕</button>
+  </div>
+  <div class="cart-items" id="cartItems">
+    <p class="empty-msg">Kurven er tom.</p>
+  </div>
+  <div class="cart-footer">
+    <div class="cart-total">Total: <strong id="cartTotal">0 kr</strong></div>
+    <button class="checkout-btn" onclick="doCheckout()">Gå til kasse</button>
+  </div>
+</aside>
+
+<!-- Pass server-side login state to JS -->
+<script>
+  window.LOGGED_IN = {{ 'true' if user else 'false' }};
+  window.USER_NAME = {{ ('"' ~ user.name ~ '"') | safe if user else 'null' }};
+</script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

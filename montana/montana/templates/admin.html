@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin — Montana</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='main.css') }}">
+  <style>
+    .admin-wrap { max-width: 1000px; margin: 0 auto; padding: 2rem; }
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2rem; }
+    .stat-card { background: #f9f9f9; border-radius: 8px; padding: 1.5rem; text-align: center; }
+    .stat-card .number { font-size: 2rem; font-weight: 600; }
+    .stat-card .label { font-size: 14px; color: #888; }
+    .section { margin-bottom: 2rem; }
+    .section h2 { font-size: 18px; margin-bottom: 1rem; border-bottom: 1px solid #eee; padding-bottom: 0.5rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; padding: 8px 12px; background: #f5f5f5; }
+    td { padding: 8px 12px; border-bottom: 1px solid #eee; }
+    .badge { padding: 3px 10px; border-radius: 20px; font-size: 12px; }
+    .badge-enabled { background: #e6f4ea; color: #2d7a3a; }
+    .badge-disabled { background: #fce8e8; color: #c62828; }
+    .btn-toggle { padding: 4px 12px; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; font-size: 13px; background: white; }
+    .btn-toggle:hover { background: #f5f5f5; }
+    .btn-delete { padding: 4px 12px; border: 1px solid #ffcdd2; border-radius: 4px; cursor: pointer; font-size: 13px; background: white; color: #c62828; }
+    .btn-delete:hover { background: #fce8e8; }
+    .add-form { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-top: 1rem; }
+    .add-form input { padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+    .add-form button { padding: 8px; background: #1a1a1a; color: white; border: none; border-radius: 4px; cursor: pointer; }
+  </style>
+</head>
+<body>
+<div class="admin-wrap">
+  <h1 style="margin-bottom: 2rem;">Admin-panel</h1>
+
+  <!-- STATISTIKK -->
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="number">{{ user_count }}</div>
+      <div class="label">Registrerte brukere</div>
+    </div>
+    <div class="stat-card">
+      <div class="number">{{ order_count }}</div>
+      <div class="label">Bestillinger</div>
+    </div>
+    <div class="stat-card">
+      <div class="number">{{ revenue | int }} kr</div>
+      <div class="label">Total omsetning</div>
+    </div>
+  </div>
+
+  <!-- MEST KJØPTE PRODUKTER -->
+  <div class="section">
+    <h2>Mest kjøpte produkter</h2>
+    <table>
+      <tr><th>Produkt</th><th>Solgt</th></tr>
+      {% for p in top_products %}
+      <tr>
+        <td>{{ p.name }}</td>
+        <td>{{ p.total_sold }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <!-- BRUKERE -->
+  <div class="section">
+    <h2>Brukere</h2>
+    <table>
+      <tr><th>Navn</th><th>E-post</th><th>Status</th><th>Handling</th></tr>
+      {% for u in users %}
+      <tr>
+        <td>{{ u.name }}</td>
+        <td>{{ u.email }}</td>
+        <td>
+          <span class="badge badge-{{ u.active }}">{{ u.active }}</span>
+        </td>
+        <td>
+          <button class="btn-toggle" onclick="toggleUser({{ u.id }}, this)">
+            {% if u.active == 'enabled' %}Deaktiver{% else %}Aktiver{% endif %}
+          </button>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <!-- PRODUKTER -->
+  <div class="section">
+    <h2>Produkter</h2>
+    <table>
+      <tr><th>Navn</th><th>Pris</th><th>Lager</th><th>Handling</th></tr>
+      {% for p in products %}
+      <tr>
+        <td>{{ p.name }}</td>
+        <td>{{ p.price }} kr</td>
+        <td>{{ p.stock }}</td>
+        <td>
+          <button class="btn-delete" onclick="deleteProduct({{ p.id }}, this)">Slett</button>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+
+    <div class="add-form">
+      <input type="text"   id="newName"  placeholder="Navn" />
+      <input type="number" id="newPrice" placeholder="Pris" />
+      <input type="text"   id="newImage" placeholder="Bilde (filnavn.jpg)" />
+      <input type="number" id="newStock" placeholder="Lager" />
+      <input type="text"   id="newDesc"  placeholder="Beskrivelse" />
+      <button onclick="addProduct()">Legg til produkt</button>
+    </div>
+  </div>
+</div>
+
+<script>
+async function toggleUser(user_id, button) {
+    const response = await fetch('/api/admin/toggle_user', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ user_id })
+    });
+    const result = await response.json();
+    if (result.ok) {
+        location.reload();
+    }
+}
+
+async function deleteProduct(product_id, button) {
+    if (!confirm('Er du sikker?')) return;
+    const response = await fetch('/api/admin/delete_product', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ product_id })
+    });
+    const result = await response.json();
+    if (result.ok) {
+        button.closest('tr').remove();
+    }
+}
+
+async function addProduct() {
+    const name  = document.getElementById('newName').value;
+    const price = document.getElementById('newPrice').value;
+    const image = document.getElementById('newImage').value;
+    const stock = document.getElementById('newStock').value;
+    const desc  = document.getElementById('newDesc').value;
+
+    const response = await fetch('/api/admin/add_product', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ name, price, image, stock, description: desc })
+    });
+    const result = await response.json();
+    if (result.ok) {
+        location.reload();
+    }
+}
+</script>
+</body>
+</html>
